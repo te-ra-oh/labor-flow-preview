@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>労務業務 フロー × ペイン × SaaS 構成図プレビュー</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --bg: #f8f9fa;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #1a202c;
+      --muted: #64748b;
+      --accent: #3b82f6;
+      --nav-bg: #1e293b;
+      --nav-text: #e2e8f0;
+      --tag-flow: #dbeafe;
+      --tag-risk: #fee2e2;
+      --tag-impact: #dcfce7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+    }
+
+    /* サイドナビ */
+    nav {
+      width: 220px;
+      min-height: 100vh;
+      background: var(--nav-bg);
+      color: var(--nav-text);
+      position: fixed;
+      top: 0; left: 0;
+      overflow-y: auto;
+      padding: 24px 0;
+      font-size: 13px;
+      z-index: 100;
+    }
+    nav .nav-title {
+      padding: 0 16px 16px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #94a3b8;
+      text-transform: uppercase;
+      border-bottom: 1px solid #334155;
+    }
+    nav ul { list-style: none; padding: 8px 0; }
+    nav ul li a {
+      display: block;
+      padding: 6px 16px;
+      color: var(--nav-text);
+      text-decoration: none;
+      line-height: 1.4;
+      border-left: 3px solid transparent;
+      transition: all 0.15s;
+    }
+    nav ul li a:hover {
+      background: #334155;
+      border-left-color: var(--accent);
+    }
+    nav .nav-section {
+      padding: 12px 16px 4px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #64748b;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    /* メインコンテンツ */
+    main {
+      margin-left: 220px;
+      padding: 40px 48px;
+      max-width: 1200px;
+      width: 100%;
+    }
+    h1 {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 40px;
+    }
+
+    /* セクション */
+    .section {
+      margin-bottom: 60px;
+    }
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 24px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--border);
+    }
+    .section-badge {
+      background: var(--accent);
+      color: white;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* ダイアグラムグリッド */
+    .diagram-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(540px, 1fr));
+      gap: 24px;
+    }
+    .diagram-grid.single { grid-template-columns: 1fr; }
+    .diagram-grid.two-col { grid-template-columns: 1fr 1fr; }
+
+    /* ダイアグラムカード */
+    .diagram-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .diagram-card-header {
+      padding: 14px 20px;
+      background: #f1f5f9;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .diagram-label {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+    .label-flow { background: var(--tag-flow); color: #1e40af; }
+    .label-detail { background: #f3e8ff; color: #6b21a8; }
+    .label-risk { background: var(--tag-risk); color: #991b1b; }
+    .label-overview { background: #fef3c7; color: #92400e; }
+    .diagram-card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .diagram-card-body {
+      padding: 20px;
+      overflow-x: auto;
+    }
+    .mermaid {
+      display: flex;
+      justify-content: center;
+      min-height: 80px;
+    }
+
+    /* ローディング */
+    .loading {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 40px;
+    }
+
+    /* エラー表示 */
+    .mermaid-error {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      padding: 16px;
+      color: #dc2626;
+      font-size: 13px;
+    }
+
+    /* 凡例 */
+    .legend {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+      padding: 16px 20px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .legend-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+<!-- サイドナビ -->
+<nav>
+  <div class="nav-title">労務業務 構成図</div>
+  <ul>
+    <li><a href="#overview">全体俯瞰マップ</a></li>
+    <li><a href="#matrix">インパクトマトリクス</a></li>
+  </ul>
+  <div class="nav-section">フローのみ版</div>
+  <ul>
+    <li><a href="#flow-a">A. 給与計算</a></li>
+    <li><a href="#flow-b">B. 勤怠管理</a></li>
+    <li><a href="#flow-c">C. 社会保険</a></li>
+    <li><a href="#flow-d">D. 年末調整</a></li>
+    <li><a href="#flow-e">E. 有給休暇</a></li>
+    <li><a href="#flow-f">F. 36協定</a></li>
+    <li><a href="#flow-g">G. 採用管理</a></li>
+    <li><a href="#flow-h">H. 入退社</a></li>
+  </ul>
+  <div class="nav-section">3カラム詳細版</div>
+  <ul>
+    <li><a href="#detail-a">A. 給与計算</a></li>
+    <li><a href="#detail-b">B. 勤怠管理</a></li>
+    <li><a href="#detail-c">C. 社会保険</a></li>
+    <li><a href="#detail-d">D. 年末調整</a></li>
+    <li><a href="#detail-e">E. 有給休暇</a></li>
+    <li><a href="#detail-f">F. 36協定</a></li>
+    <li><a href="#detail-g">G. 採用管理</a></li>
+    <li><a href="#detail-h">H. 入退社</a></li>
+  </ul>
+  <div class="nav-section">経営リスク × インパクト</div>
+  <ul>
+    <li><a href="#risk-a">A. 給与計算</a></li>
+    <li><a href="#risk-b">B. 勤怠管理</a></li>
+    <li><a href="#risk-c">C. 社会保険</a></li>
+    <li><a href="#risk-d">D. 年末調整</a></li>
+    <li><a href="#risk-e">E. 有給休暇</a></li>
+    <li><a href="#risk-f">F. 36協定</a></li>
+    <li><a href="#risk-g">G. 採用管理</a></li>
+    <li><a href="#risk-h">H. 入退社</a></li>
+  </ul>
+</nav>
+
+<!-- メインコンテンツ -->
+<main>
+  <h1>労務業務 フロー × ペイン × SaaS 構成図</h1>
+  <p class="subtitle">社労士・SaaSプロダクト専門家・現場人事担当・経営コンサルタント 4者レビュー済み｜2026-03-10 更新</p>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#dbeafe"></div> フローのみ版（シンプル）</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#f3e8ff"></div> 3カラム詳細版（フロー×ペイン×SaaS）</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#fee2e2"></div> 経営リスク×解消インパクト</div>
+  </div>
+
+  <!-- ===== 全体俯瞰 ===== -->
+  <div class="section" id="overview">
+    <div class="section-header">
+      <span class="section-badge">図0-A</span>
+      <span class="section-title">全体俯瞰マップ（8業務の連携関係）</span>
+    </div>
+    <div class="diagram-card">
+      <div class="diagram-card-header">
+        <span class="diagram-label label-overview">概要</span>
+        <span class="diagram-card-title">8業務の連携関係・発生頻度</span>
+      </div>
+      <div class="diagram-card-body">
+        <div class="mermaid">
+flowchart TD
+    classDef monthly fill:#DBEAFE,stroke:#2563EB,color:#1E3A5F
+    classDef yearly fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef asneeded fill:#DCFCE7,stroke:#16A34A,color:#14532D
+
+    subgraph legend["凡例"]
+        L1["🔵 毎月発生"]:::monthly
+        L2["🟡 毎年（特定月）"]:::yearly
+        L3["🟢 都度発生"]:::asneeded
+    end
+
+    G["G. 採用管理（都度）"]:::asneeded
+    H_IN["H. 入社手続き（都度）"]:::asneeded
+    B["B. 勤怠管理（毎月）"]:::monthly
+    A["A. 給与計算（毎月）"]:::monthly
+    C["C. 社会保険手続き（都度・毎年9月）"]:::asneeded
+    E["E. 有給休暇管理（毎月・毎年）"]:::monthly
+    F["F. 36協定管理（毎月・毎年）"]:::monthly
+    D["D. 年末調整（毎年 10〜1月）"]:::yearly
+    H_OUT["H. 退社手続き（都度）"]:::asneeded
+
+    G -->|"採用確定→引き継ぎ"| H_IN
+    H_IN -->|"入社者データ登録"| B
+    H_IN -->|"給与登録・手当設定"| A
+    H_IN -->|"社保加入届出"| C
+    B -->|"勤怠データ連携"| A
+    B -->|"残業時間データ"| F
+    A -->|"給与データ→源泉税"| D
+    C -->|"保険料率→給与控除"| A
+    E -->|"有給取得状況"| B
+    F -->|"36協定上限→アラート"| B
+    A -->|"1年間の給与実績"| D
+    H_OUT -->|"退社者データ"| C
+    H_OUT -->|"最終給与計算"| A
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== インパクトマトリクス ===== -->
+  <div class="section" id="matrix">
+    <div class="section-header">
+      <span class="section-badge">図0-B</span>
+      <span class="section-title">インパクトマトリクス（優先導入検討）</span>
+    </div>
+    <div class="diagram-card">
+      <div class="diagram-card-header">
+        <span class="diagram-label label-overview">マトリクス</span>
+        <span class="diagram-card-title">法的リスク × 工数（右上ほど優先導入領域）</span>
+      </div>
+      <div class="diagram-card-body">
+        <div class="mermaid">
+quadrantChart
+    title 優先導入検討マトリクス（法的リスク × 工数）
+    x-axis 工数が少ない --> 工数が多い
+    y-axis 法的リスクが低い --> 法的リスクが高い
+    quadrant-1 優先導入領域
+    quadrant-2 法令対応必須
+    quadrant-3 業務改善余地あり
+    quadrant-4 効率化で大きな効果
+    給与計算A: [0.80, 0.85]
+    勤怠管理B: [0.65, 0.80]
+    社会保険C: [0.40, 0.75]
+    年末調整D: [0.85, 0.60]
+    有給管理E: [0.50, 0.70]
+    36協定F: [0.35, 0.90]
+    採用管理G: [0.70, 0.30]
+    入退社H: [0.75, 0.65]
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== フローのみ版 ===== -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-badge">STEP 4-A</span>
+      <span class="section-title">各業務 フローのみ版（A〜H）</span>
+    </div>
+    <div class="diagram-grid two-col">
+
+      <div class="diagram-card" id="flow-a">
+        <div class="diagram-card-header">
+          <span class="diagram-label label-flow">フロー</span>
+          <span class="diagram-card-title">A. 給与計算</span>
+        </div>
+        <div class="diagram-card-body">
+          <div class="mermaid">
+flowchart TD
+    classDef step fill:#EFF6FF,stroke:#3B82F6,color:#1E3A5F
+    F1["①勤怠データ確認\n紙タイムカード・Excel"]:::step
+    F2["②変動情報の反映\n昇給・異動・扶養変更"]:::step
+    F3["③給与計算\n残業代・社保料・税金"]:::step
+    F4["④給与明細の作成・配布"]:::step
+    F5["⑤銀行振込手続き"]:::step
+    F6["⑥源泉所得税の納付"]:::step
+    F7["⑦賃金台帳の記録・保存\n（法定5年保存）"]:::step
+    F1 --> F2 --> F3 --> F4 --> F5 --> F6 --> F7
+          </div>
+        </div>
+      </div>
+
+      <div class="diagram-card" id="flow-b">
+        <div class="diagram-card-header">
+          <span class="diagram-label label-flow">フロー</span>
+          <span class="diagram-card-title">B. 勤怠管理</span>
+        </div>
+        <div class="diagram-card-body">
+          <div class="mermaid">
+flowchart TD
+    classDef step fill:#EFF6FF,stroke:#3B82F6,color:#1E3A5F
+    F1["①出退勤の記録（打刻）\n手書き・Excelなど"]:::step
+    F2["②残業申請・承認"]:::step
+    F3["③休暇申請・承認"]:::step
+    F4["④月次集計\n残業時間・遅刻・欠勤"]:::step
+    F5["⑤36協定チェック\n上限時間との照合"]:::step
+    F6["⑥給与計算システムへ連携"]:::step
+    F1 --> F2 --> F3 --> F4 --> F5 --> F6
+          </div>
+        </div>
+      </div>
+
+      <div class="diagram-card" id="flow-c">
+        <div class="diagram-card-header">
+          <span class="diagram-label label-flow">フロー</span>
+          <span class="diagram-card-title">C. 社会保険・雇用保険手続き</span>
+        </div>
+        <div class="diagram-card-body">
+          <div class="mermaid">
+flowchart TD
+    classDef step fill:#EFF6FF,stroke:#3B82F6,color:#1E3A5F
+    F1["①入社情報の確認\n氏名・生年月日・給与額等"]:::step
+    F2["②労働条件通知書の交付\n（法定義務・入社前後）"]:::step
+    F3["③書類作成\n健保年金・雇保それぞれ"]:::step
+    F4["④届出提出\n年金事務所・ハローワーク"]:::step
+    F5["⑤手続き完了確認\n健康保険証の交付"]:::step
+    F6["⑥毎年9月\n標準報酬月額の定時改定"]:::step
+    F1 --> F2 --> F3 --> F4 --> F5 --> F6
+          </div>
+        </div>
+      </div>
+
+      <div class="diagram-card" id="flow-d">
+        <div class="diagram-card-header">
+          <span class="diagram-label label-flow">フロー</span>
+          <span class="diagram-card-title">D. 年末調整</span>
+        </div>
+        <div class="diagram-card-body">
+          <div class="mermaid">
+flowchart TD
+    classDef step fill:#EFF6FF,stroke:#3B82F6,color:#1E3A5F
+    F1["①書類の配布（10〜11月）\n扶養・保険料・配偶者控除申告書"]:::step
+    F2["②書類の回収・確認（11月）\n記入不備の差し戻し"]:::step
+    F3["③控除計算（12月）\n各種控除を考慮した所得税計算"]:::step
+    F4["④精算（12月給与で反映）\n年税額と既徴収額の差額調整"]:::step
+    F5["⑤源泉徴収票の作成・交付\n（法定義務）"]:::step
+    F6["⑥法定調書・給与支払報告書の提出\n（翌年1月末・税務署・市区町村）"]:::step
+    F1 --> F2 --> F3 --> F4 --> F5 --> F6
+          </div>
+        </div>
+      </div>
+
+      <div class="diagram-card" id="flow-e">
+        <div class="diagram-card-header">
+          <span class="diagram-label label-flow">フロー</span>
+          <span class="diagram-card-title">E. 有給休暇管理</span>
+        </div>
+        <div class="diagram-card-body">
+          <div class="mermaid">
+flowchart TD
+    classDef step fill:#EFF6FF,stroke:#3B82F6,color:#1E3A5F
+    F1["①有給休暇の付与\n入社6か月後に10日〜最大20日"]:::step
+    F2["②取得申請・承認\n従業員→上司→記録"]:::step
+    F3["③残日数の管理\n付与・取得済み・残数"]:::step
+    F4["④年5日取得の確認・促進\n5日未達者を把握し取得を促す"]:::step
+    F5["⑤有給管理簿の作成・保存\n（法定義務・5年保存）"]:::step
+    F1 --> F2 --> F3 --> F4 --> F5
+          </div>
+        </div>
+      </div>
+
+      <div class="diagram-card" id="flow-f">
+        <div class="diagram-card-header">
+          <span class="diagram-label label-flow">フロー</span>
+          <span class="diagram-card-title">F. 36協定・残業時間管理</span>
+        </div>
+        <div class="diagram-card-body">
+          <div class="mermaid">
+flowchart TD
+    classDef step fill:#EFF6FF,stroke:#3B82F6,color:#1E3A5F
+    F1["①36協定の締結・届出（年次）\n従業員代表と協議→労基署に届出"]:::step
+    F2["②月次残業時間集計\n全従業員の月間残業を集計"]:::step
+    F3["③上限チェック（複数条件）\n月45時間・年6回・月100時間未満\n複数月平均80時間・年720時間"]:::step
+    F4["④アラート・業務調整\n超過見込み従業員へ対処"]:::step
+    F5["⑤年間集計・次年度協定更新"]:::step
+    F1 --> F2 --> F3 --> F4 --> F5
+          </div>
+        </div>
+      </div>
+
+      <div class="diagram-card" id="flow-g">
+        <div class="diagram-card-header">
+          <span class="diagram-label label-flow">フロー</span>
+          <span class="diagram-card-title">G. 採用管理</span>
+        </div>
+        <div class="diagram-card-body">
+          <div class="mermaid">
+flowchart TD
+    classDef step fill:#EFF6FF,stroke:#3B82F6,color:#1E3A5F
+    F1["①求人票の作成・掲載\nIndeed・リクナビ・マイナビ等"]:::step
+    F2["②応募者の受付・管理\n各媒体からの応募を一元管理"]:::step
+    F3["③書類選考\n履歴書・職務経歴書の確認"]:::step
+    F4["④面接の調整・実施（複数回）"]:::step
+    F5["⑤合否判定・内定通知"]:::step
+    F6["⑥内定後フォロー\n承諾確認・入社書類の案内"]:::step
+    F7["⑦入社手続きへの連携\n採用情報を人事・労務へ引き継ぎ"]:::step
+    F1 --> F2 --> F3 --> F4 --> F5 --> F6 --> F7
+          </div>
+        </div>
+      </div>
+
+      <div class="diagram-card" id="flow-h">
+        <div class="diagram-card-header">
+          <span class="diagram-label label-flow">フロー</span>
+          <span class="diagram-card-title">H. 入退社手続き</span>
+        </div>
+        <div class="diagram-card-body">
+          <div class="mermaid">
+flowchart TD
+    classDef step fill:#EFF6FF,stroke:#3B82F6,color:#1E3A5F
+    classDef exit fill:#FEF2F2,stroke:#EF4444,color:#7F1D1D
+    subgraph IN["入社時"]
+        F1["①入社書類の送付・回収（入社前）"]:::step
+        F2["②社保・雇保の加入手続き\n健保年金：5日以内 / 雇保：翌月10日"]:::step
+        F3["③給与口座・通勤手当の登録"]:::step
+        F4["④就業規則等の周知"]:::step
+        F5["⑤備品の貸与（PC・社員証等）"]:::step
+        F6["⑥ITアカウントの発行"]:::step
+        F7["⑦住民税の特別徴収切替"]:::step
+        F1 --> F2 --> F3 --> F4 --> F5 --> F6 --> F7
+    end
+    subgraph OUT["退社時"]
+        G1["①社保・雇保の喪失届\n（退職後5日以内）"]:::exit
+        G2["②離職票の作成・交付"]:::exit
+        G3["③ITアカウントの削除"]:::exit
+        G4["④備品の回収確認"]:::exit
+        G1 --> G2 --> G3 --> G4
+    end
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===== 3カラム詳細版 ===== -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-badge">STEP 4-B</span>
+      <span class="section-title">各業務 3カラム詳細版（フロー × ペイン × SaaS）</span>
+    </div>
+    <div class="diagram-grid single">
+
+      <div class="diagram-card" id="detail-a">
+        <div class="diagram-card-header">
+          <span class="diagram-label label-detail">詳細</span>
+          <span class="diagram-card-title">A. 給与計算 — フロー × ペイン × SaaS</span>
+        </div>
+        <div class="diagram-card-body">
+          <div class="mermaid">
+flowchart LR
+    subgraph F["📋 業務フロー"]
+        direction TB
+        F1["①勤怠データ確認"] --> F2["②変動情報反映\n昇給・異動等"] --> F3["③給与計算\n残業・保険料・税金"] --> F4["④明細作成・配布"] --> F5["⑤銀行振込"] --> F6["⑥源泉所得税納付"] --> F7["⑦賃金台帳記録"]
+    end
+    subgraph P["⚠️ ペイン（手作業時）"]
+        direction TB
+        P1["🟡 手動転記・ミス多発"]
+        P2["🟡🔴 口頭情報の反映漏れ"]
+        P3["🔴 料率改定を手動反映\n未払い・過払いリスク\n2026/4 支援金控除新設"]
+        P4["🟡 全員分印刷・封入\n1〜2日かかる"]
+        P6["🔴 計算ミスで納税義務違反"]
+        P7["🔴 帳簿紛失・保存義務違反"]
+    end
+    subgraph S["✅ SaaS機能"]
+        direction TB
+        S1["勤怠データの自動連携"]
+        S2["人事マスタ一元管理\n即時反映"]
+        S3["法改正を通知\n確認操作で反映"]
+        S4["Web明細の自動生成\n印刷ゼロ"]
+        S6["源泉税の自動計算\ne-Tax納付データ出力"]
+        S7["台帳の自動生成\nクラウド保存（5年対応）"]
+    end
+    F --> P --> S
+          </div>
+        </div>
+      </div>
+
+      <div class="diagram-card" id="detail-b">
+        <div class="diagram-card-header">
+          <span class="diagram-label label-detail">詳細</span>
+          <span class="diagram-card-title">B. 勤怠管理 — フロー × ペイン × SaaS</span>
+        </div>
+        <div class="diagram-card-body">
+          <div class="mermaid">
+flowchart LR
+    subgraph F["📋 業務フロー"]
+        direction TB
+        F1["①出退勤記録（打刻）"] --> F2["②残業申請・承認"] --> F3["③休暇申請・承認"] --> F4["④月次集計"] --> F5["⑤36協定チェック"] --> F6["⑥給与計算へ連携"]
+    end
+    subgraph P["⚠️ ペイン（手作業時）"]
+        direction TB
+        P1["🔴 手書き・Excel自己入力は\n客観的記録NG\n代理打刻・改ざん可能"]
+        P2["🟡 口頭申請で\n承認証跡が残らない"]
+        P3["🟡 申請記録が台帳に\n反映されないことがある"]
+        P4["🔴 月末まで残業合計が不明"]
+        P5["🔴 超過が月末発覚\n協定違反が確定状態"]
+        P6["🟡 ExcelコピペのCSVで転記ミス"]
+    end
+    subgraph S["✅ SaaS機能"]
+        direction TB
+        S1["マルチデバイス打刻\nGPS・顔認証で不正防止"]
+        S2["ワークフロー機能\n申請〜承認を全記録"]
+        S3["電子申請・承認ワークフロー\n残日数と即時連動"]
+        S4["リアルタイムダッシュボード"]
+        S5["予防的アラート\n超過見込みで月中通知"]
+        S6["勤怠〜給与計算を直接接続"]
+    end
+    F --> P --> S
+          </div>
+        </div>
+      </div>
+
+      <div class="diagram-card" id="detail-c">
+        <div class="diagram-card-header">
+          <span class="diagram-label label-detail">詳細</span>
+          <span class="diagram-card-title">C. 社会保険・雇用保険手続き — フロー × ペイン × SaaS</span>
+        </div>
+        <div class="diagram-card-body">
+          <div class="mermaid">
+flowchart LR
+    subgraph F["📋 業務フロー（入社時）"]
+        direction TB
+        F1["①入社情報確認"] --> F2["②労働条件通知書交付\n（法定義務）"] --> F3["③書類作成\n健保年金・雇保"] --> F4["④届出提出\n年金事務所・ハローワーク"] --> F5["⑤手続き完了確認\n健保証交付"] --> F6["⑥9月：標準報酬月額\n定時改定（算定基礎届結果）"]
+    end
+    subgraph P["⚠️ ペイン（手作業時）"]
+        direction TB
+        P1["🟡 提出先が複数\n書式もそれぞれ異なる"]
+        P2["🔴 通知書の交付漏れ\n（30万円以下の罰金）"]
+        P3["🟡 窓口往復・郵送\n4月は負荷が爆発"]
+        P4["🔴 記載不備で返戻\n健保証交付が遅延"]
+        P5["🔴 特定法人は電子申請義務\n紙提出は法令違反"]
+        P6["🔴 月変対象者の見落とし\n保険料の過不足が蓄積"]
+    end
+    subgraph S["✅ SaaS機能"]
+        direction TB
+        S1["書類の自動生成\n1度入力→各様式を出力"]
+        S2["通知書テンプレート\n電磁的交付に対応"]
+        S3["e-Gov連携で電子申請\n窓口・郵送不要"]
+        S4["入力エラーの自動検出\n提出前に不備を表示"]
+        S5["電子申請義務化に対応\ne-Gov・マイナポータル連携"]
+        S6["月変対象者の自動検出\n給与データから自動フラグアップ"]
+    end
+    F --> P --> S
+          </div>
+        </div>
+      </div>
+
+      <div class="diagram-card" id="detail-d">
+        <div class="diagram-card-header">
+          <span class="diagram-label label-detail">詳細</span>
+          <span class="diagram-card-title">D. 年末調整 — フロー × ペイン × SaaS</span>
+        </div>
+        <div class="diagram-card-body">
+          <div class="mermaid">
+flowchart LR
+    subgraph F["📋 業務フロー"]
+        direction TB
+        F1["①書類配布（10〜11月）"] --> F2["②書類回収・確認（11月）\n不備の差し戻し"] --> F3["③控除計算（12月）"] --> F4["④精算（12月給与反映）"] --> F5["⑤源泉徴収票の交付\n（法定義務）"] --> F6["⑥法定調書提出（翌年1月末）\n税務署・市区町村"]
+    end
+    subgraph P["⚠️ ペイン（手作業時）"]
+        direction TB
+        P1["🟡 全員分の印刷・封入配布\n1〜2日かかる"]
+        P2["🟡 記入漏れ確認と差し戻しが膨大\n担当65%が残業30%以上増\n（キヤノンMJグループ調査 2024）"]
+        P3["🔴 定額減税など制度変更のたびに\nExcelの計算式を手動修正"]
+        P5["🟡 全員分印刷・郵送\n退職者への送付管理も煩雑"]
+        P6["🟡 数十市区町村へ書類を郵送\n提出先が多すぎる"]
+    end
+    subgraph S["✅ SaaS機能"]
+        direction TB
+        S1["電子配布\nスマホ・PCに申告書を配信"]
+        S2["自動入力チェック\n提出状況のリアルタイム管理"]
+        S3["税制改正への対応支援\nシステムアップデートで対応"]
+        S5["電子交付\nWeb上でいつでもDL可能"]
+        S6["eLTAX連携\n全市区町村に一括電子送信"]
+    end
+    F --> P --> S
+          </div>
+        </div>
+      </div>
+
+      <div class="diagram-card" id="detail-e">
+        <div class="diagram-card-header">
+          <span class="diagram-label label-detail">詳細</span>
+          <span class="diagram-card-title">E. 有給休暇管理 — フロー × ペイン × SaaS</span>
+        </div>
+        <div class="diagram-card-body">
+          <div class="mermaid">
+flowchart LR
+    subgraph F["📋 業務フロー"]
+        direction TB
+        F1["①有給休暇の付与\n入社6か月後に10日〜"] --> F2["②取得申請・承認"] --> F3["③残日数の管理"] --> F4["④年5日取得の確認・促進"] --> F5["⑤有給管理簿の作成・保存\n（法定5年保存）"]
+    end
+    subgraph P["⚠️ ペイン（手作業時）"]
+        direction TB
+        P1["🔴 入社日バラバラで付与タイミングが複雑\n付与漏れが発生"]
+        P2["🟡 口頭承認で台帳記録漏れ"]
+        P3["🟡 Excel手動管理で計算ミス\n残日数がマイナスになることも"]
+        P4["🔴 年度末に5日未達者が多数発覚\n一斉消化を強要\n（30万円以下の罰金・1人ごと）"]
+        P5["🔴 帳簿紛失・保存義務違反"]
+    end
+    subgraph S["✅ SaaS機能"]
+        direction TB
+        S1["自動付与機能\n入社日から計算・自動付与"]
+        S2["電子申請・承認ワークフロー\n全て記録"]
+        S3["残日数のリアルタイム自動計算"]
+        S4["5日未達アラート\n早期に検出・促進"]
+        S5["管理簿の自動生成\nクラウド保存（5年対応）"]
+    end
+    F --> P --> S
+          </div>
+        </div>
+      </div>
+
+      <div class="diagram-card" id="detail-f">
+        <div class="diagram-card-header">
+          <span class="diagram-label label-detail">詳細</span>
+          <span class="diagram-card-title">F. 36協定・残業時間管理 — フロー × ペイン × SaaS</span>
+        </div>
+        <div class="diagram-card-body">
+          <div class="mermaid">
+flowchart LR
+    subgraph F["📋 業務フロー"]
+        direction TB
+        F1["①36協定締結・届出（年次）\n従業員代表と協議→労基署に届出"] --> F2["②月次残業時間集計"] --> F3["③上限チェック（複数条件）\n月45時間・年6回・月100時間未満\n複数月平均80時間・年720時間"] --> F4["④アラート・業務調整"] --> F5["⑤年間集計・次年度更新"]
+    end
+    subgraph P["⚠️ ペイン（手作業時）"]
+        direction TB
+        P1["🔴 有効期限の管理が手作業\n更新忘れ＝届出なしで残業させる状態"]
+        P2["🔴 月末まで残業合計が不明"]
+        P3["🔴 月次・複数月平均・年間の\n3条件をExcelで同時管理できない"]
+        P4["🔴 超過が月末集計後に発覚\nすでに違反確定\n懲役6か月以下・罰金30万円以下"]
+    end
+    subgraph S["✅ SaaS機能"]
+        direction TB
+        S1["期限管理・更新アラート\n有効期限を自動管理・事前通知"]
+        S2["リアルタイム残業時間ダッシュボード"]
+        S3["多条件の自動チェック\n月次・複数月平均・年間を同時監視\n（製品によって差あり・要確認）"]
+        S4["予防的アラート機能\n「超過見込み」を月中に通知"]
+    end
+    F --> P --> S
+          </div>
+        </div>
+      </div>
+
+      <div class="diagram-card" id="detail-g">
+        <div class="diagram-card-header">
+          <span class="diagram-label label-detail">詳細</span>
+          <span class="diagram-card-title">G. 採用管理 — フロー × ペイン × SaaS</span>
+        </div>
+        <div class="diagram-card-body">
+          <div class="mermaid">
+flowchart LR
+    subgraph F["📋 業務フロー"]
+        direction TB
+        F1["①求人票の作成・掲載"] --> F2["②応募受付・管理"] --> F3["③書類選考"] --> F4["④面接調整・実施（複数回）"] --> F5["⑤合否判定・内定通知"] --> F6["⑥内定後フォロー"] --> F7["⑦入社手続きへの連携"]
+    end
+    subgraph P["⚠️ ペイン（手作業時）"]
+        direction TB
+        P1["🟡 各媒体の応募をExcelに手動転記\n件数が多いと追いつかない"]
+        P2["🔴 応募書類がメール添付で散在\n個人情報漏洩リスク"]
+        P3["🟡 日程調整にメール3〜4往復"]
+        P4["🟡 評価シートのExcel管理\n最新版がどれか不明"]
+        P5["🟡 採用情報を再入力して連携\n二重入力が発生"]
+    end
+    subgraph S["✅ SaaS機能"]
+        direction TB
+        S1["多媒体応募の自動取り込み\n（媒体×製品の連携要確認）"]
+        S2["セキュアな書類管理\nアクセス権限設定"]
+        S3["面接日程調整の自動化\n空き日時URLを送付・1往復で完了"]
+        S4["評価の一元管理\n全担当者の評価をリアルタイム集約"]
+        S5["人事マスタとの連携\n採用情報が入社手続きに引き継ぎ"]
+    end
+    F --> P --> S
+          </div>
+        </div>
+      </div>
+
+      <div class="diagram-card" id="detail-h">
+        <div class="diagram-card-header">
+          <span class="diagram-label label-detail">詳細</span>
+          <span class="diagram-card-title">H. 入退社手続き — フロー × ペイン × SaaS</span>
+        </div>
+        <div class="diagram-card-body">
+          <div class="mermaid">
+flowchart LR
+    subgraph F["📋 業務フロー（入社時）"]
+        direction TB
+        F1["①入社書類の送付・回収"] --> F2["②社保・雇保の加入手続き\n健保年金5日以内・雇保翌月10日"] --> F3["③給与口座・通勤手当登録"] --> F4["④就業規則等の周知"] --> F5["⑤備品の貸与"] --> F6["⑥ITアカウントの発行"] --> F7["⑦住民税の特別徴収切替"]
+    end
+    subgraph P["⚠️ ペイン（手作業時）"]
+        direction TB
+        P1["🟡 郵送・FAX回収で記入漏れ往復"]
+        P2["🔴 マイナンバーを紙郵送\n漏洩リスク"]
+        P3["🔴 5日以内の期限に対応困難"]
+        P4["🟡 4部門へのメール・電話調整"]
+        P5["🟡 住民税処理を誤りやすい"]
+        P6["🔴 退社後5日以内の喪失届\n遅延でペナルティ"]
+        P7["🟡 離職票ミスで失業給付遅延"]
+        P8["🔴 アカウント削除漏れ\n不正アクセス・情報漏洩"]
+    end
+    subgraph S["✅ SaaS機能"]
+        direction TB
+        S1["オンライン入社書類収集\n不備を自動検出"]
+        S2["マイナンバーの安全な収集\n暗号化通信"]
+        S3["手続きリマインダー・電子申請\nアラート+e-Gov連携"]
+        S4["入社チェックリストの自動配信\n各部門にタスク自動割り当て"]
+        S5["住民税処理の自動判定"]
+        S6["退社アクションの自動トリガー\n退社日登録で手続きリスト生成"]
+        S7["離職票データの自動生成"]
+        S8["IDaaS連携でアカウント無効化\n（別途設定・有償オプション多い）"]
+    end
+    F --> P --> S
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===== 経営リスク × 解消インパクト ===== -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-badge">STEP 5</span>
+      <span class="section-title">経営リスク × 解消インパクト（A〜H）</span>
+    </div>
+    <div class="diagram-grid single">
+
+      <div class="diagram-card" id="risk-a">
+        <div class="diagram-card-header">
+          <span class="diagram-label label-risk">リスク</span>
+          <span class="diagram-card-title">A. 給与計算 — 経営リスク × 解消インパクト</span>
+        </div>
+        <div class="diagram-card-body">
+          <div class="mermaid">
+flowchart LR
+    subgraph RISK["⚠️ 経営リスク（手作業時）"]
+        direction TB
+        R1["🔴 財務リスク\n料率改定漏れで全従業員分の未払い・過払い累積\n是正時の付加金（同額上乗せ）リスク"]
+        R2["🔴 法的リスク\n源泉税の過少納付→修正申告・延滞税\n賃金台帳未整備→30万円以下の罰金"]
+        R3["🔴 オペレーションリスク\n担当者の急な離職で誰も計算できない\n給与遅配→労基法第24条違反"]
+        R4["🟠 人材リスク\n給与ミスは従業員の信頼を根本から毀損\n優秀人材の離職トリガーになる"]
+    end
+    subgraph IMPACT["✅ 解消インパクト（SaaS導入後）"]
+        direction TB
+        I1["月3〜5日 → 半日\n年間24〜48人日の工数解放"]
+        I2["法改正対応ミスのゼロ化\n遡及計算・修正申告コスト（数十万円/件）を排除"]
+        I3["業務の標準化・属人化解消\n担当者交代リスクを大幅軽減"]
+        I4["明細印刷廃止\n100人規模で年間数十万円+月1〜2人日をゼロ化"]
+    end
+    RISK --> IMPACT
+          </div>
+        </div>
+      </div>
+
+      <div class="diagram-card" id="risk-b">
+        <div class="diagram-card-header">
+          <span class="diagram-label label-risk">リスク</span>
+          <span class="diagram-card-title">B. 勤怠管理 — 経営リスク × 解消インパクト</span>
+        </div>
+        <div class="diagram-card-body">
+          <div class="mermaid">
+flowchart LR
+    subgraph RISK["⚠️ 経営リスク（手作業時）"]
+        direction TB
+        R1["🔴 法的リスク\n客観的記録義務違反→労基署是正勧告\n未払い残業代の遡及支払い数百万〜数千万円"]
+        R2["🔴 刑事リスク\n月末まで36協定違反か不明な構造\n超過発覚時点で刑事罰（懲役6ヶ月以下）が確定"]
+        R3["🔴 レピュテーションリスク\n是正勧告・企業名公表→採用媒体の評価低下\nSNS時代では毀損スピードが極めて速い"]
+    end
+    subgraph IMPACT["✅ 解消インパクト（SaaS導入後）"]
+        direction TB
+        I1["月2〜3日 → 数時間\n年間20〜30人日の集計工数解放"]
+        I2["36協定違反の未然防止\n月中アラートで「違反確定後に気づく」構造を根本解消"]
+        I3["未払い残業代リスクの排除\n客観的記録の自動取得で労基署調査リスクを大幅低減"]
+    end
+    RISK --> IMPACT
+          </div>
+        </div>
+      </div>
+
+      <div class="diagram-card" id="risk-c">
+        <div class="diagram-card-header">
+          <span class="diagram-label label-risk">リスク</span>
+          <span class="diagram-card-title">C. 社会保険手続き — 経営リスク × 解消インパクト</span>
+        </div>
+        <div class="diagram-card-body">
+          <div class="mermaid">
+flowchart LR
+    subgraph RISK["⚠️ 経営リスク（手作業時）"]
+        direction TB
+        R1["🔴 財務リスク\n月変見落としで保険料誤差が数ヶ月累積\n1件あたり数万〜十数万円の遡及修正コスト"]
+        R2["🔴 法的リスク（2026年10月〜）\n社会保険適用拡大への対応漏れ\n未加入従業員への遡及加入＋追徴保険料"]
+        R3["🟠 人材リスク\n健保証交付遅延で新入社員が医療受診できない\n入社直後の信頼毀損→早期離職リスク"]
+    end
+    subgraph IMPACT["✅ 解消インパクト（SaaS導入後）"]
+        direction TB
+        I1["入社1件の手続き工数 3〜5時間→1〜2時間"]
+        I2["窓口往復コストのゼロ化\n1件あたり2〜4時間の移動コスト削減"]
+        I3["2026年10月適用拡大の確実な対応\n加入要件の自動判定で漏れを防止"]
+    end
+    RISK --> IMPACT
+          </div>
+        </div>
+      </div>
+
+      <div class="diagram-card" id="risk-d">
+        <div class="diagram-card-header">
+          <span class="diagram-label label-risk">リスク</span>
+          <span class="diagram-card-title">D. 年末調整 — 経営リスク × 解消インパクト</span>
+        </div>
+        <div class="diagram-card-body">
+          <div class="mermaid">
+flowchart LR
+    subgraph RISK["⚠️ 経営リスク（手作業時）"]
+        direction TB
+        R1["🔴 人材リスク\n担当者65%が繁忙期に残業30%以上増加\nHR担当者の疲弊・離職→採用コスト年収の30〜50%"]
+        R2["🔴 財務リスク\n急な制度変更でExcel計算式の修正ミス\n全従業員の所得税が過不足→修正申告コスト"]
+        R3["🟠 オペレーションリスク\n差し戻し対応が特定担当者に集中\n兼任・少人数体制では業務麻痺リスク"]
+    end
+    subgraph IMPACT["✅ 解消インパクト（SaaS導入後）"]
+        direction TB
+        I1["差し戻し件数70〜80%削減\n電子入力＋自動チェックによる（複数事例より）"]
+        I2["繁忙期残業30〜50%削減\n担当者の疲弊・離職リスクを低減"]
+        I3["eLTAX一括送信\n数十市区町村への郵送費・作業をほぼゼロ化"]
+    end
+    RISK --> IMPACT
+          </div>
+        </div>
+      </div>
+
+      <div class="diagram-card" id="risk-e">
+        <div class="diagram-card-header">
+          <span class="diagram-label label-risk">リスク</span>
+          <span class="diagram-card-title">E. 有給休暇管理 — 経営リスク × 解消インパクト</span>
+        </div>
+        <div class="diagram-card-body">
+          <div class="mermaid">
+flowchart LR
+    subgraph RISK["⚠️ 経営リスク（手作業時）"]
+        direction TB
+        R1["🔴 法的・財務リスク\n年5日義務違反→30万円以下の罰金×人数\n100人規模で50人未達なら最大1,500万円"]
+        R2["🟠 人材リスク\n有給取得率の低さが若年層・高スキル人材に\n「働きにくい会社」と認識される\n→採用競争力の長期的低下"]
+        R3["🟠 財務リスク\n年度末に一斉消化を強制\n→業務調整・代替人員コストの発生"]
+    end
+    subgraph IMPACT["✅ 解消インパクト（SaaS導入後）"]
+        direction TB
+        I1["年5日義務達成率の向上\n早期アラートで「年度末に大量未達」を排除"]
+        I2["罰金リスクのゼロ化\nSaaS費用（数百円/人/月）vs 罰金（30万円/人）\n→費用対効果は明白"]
+        I3["有給取得率向上→採用競争力改善\n口コミサイト評価の向上・応募増に貢献"]
+    end
+    RISK --> IMPACT
+          </div>
+        </div>
+      </div>
+
+      <div class="diagram-card" id="risk-f">
+        <div class="diagram-card-header">
+          <span class="diagram-label label-risk">リスク</span>
+          <span class="diagram-card-title">F. 36協定管理 — 経営リスク × 解消インパクト</span>
+        </div>
+        <div class="diagram-card-body">
+          <div class="mermaid">
+flowchart LR
+    subgraph RISK["⚠️ 経営リスク（手作業時）"]
+        direction TB
+        R1["🔴 刑事リスク（最高深刻度）\n36協定違反→経営者個人が刑事訴追される可能性\n懲役6ヶ月以下・罰金30万円以下（労基法第119条）"]
+        R2["🔴 協定無効リスク\n従業員代表の選出不備→協定全体が無効\n締結期間中の全残業が「協定なしの違法残業」に"]
+        R3["🔴 レピュテーションリスク\n是正勧告・企業名公表→採用応募数激減\n既存社員の動揺・離職連鎖に発展するケースあり"]
+        R4["🔴 財務リスク\n過労死が発生した場合の損害賠償は\n1億円超のケースが複数存在（過労死白書参考）"]
+    end
+    subgraph IMPACT["✅ 解消インパクト（SaaS導入後）"]
+        direction TB
+        I1["刑事リスクの予防的排除\n月中アラートで「違反確定後に気づく」構造を根本解消\n36協定管理SaaSは最もROIを説明しやすい「保険」"]
+        I2["協定更新漏れのゼロ化\n有効期限の自動管理で「全残業が違法」を完全排除"]
+        I3["月8〜15時間の集計工数削減（50〜100人規模）\n年間96〜180時間の工数解放"]
+    end
+    RISK --> IMPACT
+          </div>
+        </div>
+      </div>
+
+      <div class="diagram-card" id="risk-g">
+        <div class="diagram-card-header">
+          <span class="diagram-label label-risk">リスク</span>
+          <span class="diagram-card-title">G. 採用管理 — 経営リスク × 解消インパクト</span>
+        </div>
+        <div class="diagram-card-body">
+          <div class="mermaid">
+flowchart LR
+    subgraph RISK["⚠️ 経営リスク（手作業時）"]
+        direction TB
+        R1["🔴 法的・財務リスク\n応募書類のメール散在→個人情報漏洩\n→法人に1億円以下の罰金（個人情報保護法）"]
+        R2["🟠 財務リスク（機会損失）\n採用コスト1名50〜100万円を支払いながら\n管理漏れで優秀候補者を取りこぼす"]
+        R3["🟠 人材リスク\n採用スピードの遅さ→候補者体験の低下\n→内定辞退率の上昇→人材流出"]
+    end
+    subgraph IMPACT["✅ 解消インパクト（SaaS導入後）"]
+        direction TB
+        I1["採用業務工数40〜60%削減\nATS導入による（HR Techレポート参考値）"]
+        I2["内定辞退率の改善\n日程調整迅速化・フォロー自動化\n辞退率10%改善で数百万円規模のコスト削減"]
+        I3["個人情報漏洩リスクの大幅低減\n応募書類をシステム集中管理でメール散在をゼロ化"]
+    end
+    RISK --> IMPACT
+          </div>
+        </div>
+      </div>
+
+      <div class="diagram-card" id="risk-h">
+        <div class="diagram-card-header">
+          <span class="diagram-label label-risk">リスク</span>
+          <span class="diagram-card-title">H. 入退社手続き — 経営リスク × 解消インパクト</span>
+        </div>
+        <div class="diagram-card-body">
+          <div class="mermaid">
+flowchart LR
+    subgraph RISK["⚠️ 経営リスク（手作業時）"]
+        direction TB
+        R1["🔴 情報セキュリティリスク\n退社者アカウント削除漏れ→不正アクセス・データ持ち出し\n→法人1億円以下の罰金（個人情報保護法）"]
+        R2["🔴 人材リスク\n入社直後の体験品質低下\n（書類煩雑・健保証遅延・PC未配備）\n→早期離職→採用費+教育費100〜150万円/人の完全損失"]
+        R3["🟠 法的リスク\n社保加入期限超過（5日以内）→行政指導\n離職理由コード誤記→元従業員との紛争"]
+    end
+    subgraph IMPACT["✅ 解消インパクト（SaaS導入後）"]
+        direction TB
+        I1["入社手続き工数 5〜8時間→1〜2時間\n部門をまたぐ調整を含め60〜75%削減"]
+        I2["アカウント削除漏れのゼロ化\n退社日登録と連動した自動トリガーで情報漏洩を根本排除"]
+        I3["入社体験の向上→早期離職防止\n採用・教育コスト150万円/人を守る投資"]
+    end
+    RISK --> IMPACT
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <p style="text-align:center; color: var(--muted); font-size: 12px; margin-top: 40px; padding-bottom: 60px;">
+    労務業務_フロー_ペイン_SaaS対応表_最終版 v2 | 2026-03-10 更新
+  </p>
+</main>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'base',
+    themeVariables: {
+      primaryColor: '#EFF6FF',
+      primaryTextColor: '#1E3A5F',
+      primaryBorderColor: '#3B82F6',
+      lineColor: '#94a3b8',
+      secondaryColor: '#f1f5f9',
+      tertiaryColor: '#ffffff',
+      background: '#ffffff',
+      fontSize: '13px',
+    },
+    flowchart: {
+      htmlLabels: true,
+      curve: 'basis',
+      padding: 16,
+    },
+    quadrantChart: {
+      chartWidth: 500,
+      chartHeight: 400,
+    },
+  });
+</script>
+</body>
+</html>
